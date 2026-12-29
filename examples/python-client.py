@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 
 """ ASF OAuth example in Python 3"""
-import cgi
 import os
 import requests
-import urllib
+import urllib.parse
 import uuid
 
 
@@ -38,11 +37,12 @@ def init_oauth():
 
 def callback():
     """This is our callback after the OAuth system has processed login"""
-    params = cgi.FieldStorage()
+    # The OAuth redirect supplies its parameters in the query string.
+    params = urllib.parse.parse_qs(os.environ.get("QUERY_STRING", ""))
 
     # Get state ID and OAuth token
-    state_id = params.getvalue("state")
-    code = params.getvalue("code")
+    state_id = params.get("state", [None])[0]
+    code = params.get("code", [None])[0]
 
     # Validate state ID and code if need be
     validate_parameters_somehow(state_id, code)
@@ -51,7 +51,7 @@ def callback():
     state_object = load_state(state_id)
 
     # Call up OAuth system and get results!
-    rv = requests.get("https://oauth.apache.org/token-oidc?code=%s" % code).json()
+    rv = requests.get("https://oauth.apache.org/token-oidc", params={"code": code})
 
     # Check that the token is valid and login worked
     if rv.status_code != 200:
